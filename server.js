@@ -24,9 +24,14 @@ app.post("/data", async (req, res) => {
 });
 
 app.get("/data", async (req, res) => {
-  const data = await Data.find().sort({ time: -1 }).limit(100);
+  const limit = parseInt(req.query.limit) || 500;
+  const data = await Data.find().sort({ time: -1 }).limit(limit);
   res.json(data);
 });
-
+// Delete all data
+app.delete("/data", async (req, res) => {
+  await Data.deleteMany({});
+  res.send("All data deleted ✅");
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log("Server running on port", PORT));
