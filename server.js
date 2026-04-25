@@ -118,33 +118,29 @@ app.get("/datasets/:id/data", async (req, res) => {
 // ESP32 datasetId পাঠালে সেটাতে save করে
 // datasetId না পাঠালে active dataset এ save করে
 app.post("/data", async (req, res) => {
-  let dsId = req.body.datasetId;
+  // সবসময় active dataset এ save করো
+  let dsId = await getActiveDsId();
 
   if (!dsId) {
-    // active dataset এ save
-    dsId = await getActiveDsId();
-    if (!dsId) {
-      // কোনো dataset নেই → auto create
-      const ds = new Dataset({ name: "Auto Session " + new Date().toLocaleString("en-BD", { timeZone: "Asia/Dhaka" }) });
-      await ds.save();
-      await setActiveDsId(ds._id);
-      dsId = ds._id;
-    }
-  } else {
-    // ESP32 পাঠানো datasetId valid কিনা check
-    const exists = await Dataset.findById(dsId);
-    if (!exists) {
-      // Dataset delete হয়ে গেছে → active dataset এ save
-      dsId = await getActiveDsId();
-      if (!dsId) return res.status(400).send("No active dataset");
-    }
+    // কোনো active dataset নেই → auto create
+    const ds = new Dataset({ 
+      name: "Auto Session " + new Date().toLocaleString("en-BD", { timeZone: "Asia/Dhaka" }) 
+    });
+    await ds.save();
+    await setActiveDsId(ds._id);
+    dsId = ds._id;
   }
 
-  const r = new Reading({ ...req.body, datasetId: dsId });
+  const r = new Reading({ 
+    temp: req.body.temp,
+    tds: req.body.tds,
+    ph: req.body.ph,
+    do: req.body.do,
+    datasetId: dsId  // ← ESP32 এর ID ignore করে active dataset এ save
+  });
   await r.save();
   res.send("Saved ✅");
 });
-
 // Legacy GET /data
 app.get("/data", async (req, res) => {
   const activeDsId = await getActiveDsId();
